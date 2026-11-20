@@ -1,5 +1,6 @@
 import smtplib
 from datetime import datetime
+from email import policy
 from email.message import EmailMessage
 
 from check_devices import check_device, get_dhcp_leases
@@ -55,7 +56,7 @@ def build_alert_body(devices):
 
 def send_email(subject, body):
     """Send an email through the lab SMTP server (reused by the resolution email)."""
-    msg = EmailMessage()
+    msg = EmailMessage(policy=policy.default.clone(max_line_length=998))
     msg["Subject"] = subject
     msg["From"] = SENDER
     msg["To"] = RECIPIENT
