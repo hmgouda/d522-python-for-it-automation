@@ -1,7 +1,22 @@
 import csv
+import smtplib
+import subprocess
+from email import policy
+from email.message import EmailMessage
+
 import paramiko
 
 CSV_FILE = "network_devices.csv"
+EXCLUDED = {"SMTP", "SW1", "SW2", "SW3", "SW4"}     # lab instructions: do not monitor
+
+ROUTER_IP = "10.10.10.1"
+ROUTER_USER = "vyos"
+ROUTER_PASS = "REDACTED"
+
+SMTP_HOST = "10.10.10.100"
+SMTP_PORT = 1025
+SENDER = "monitoring@d522.wgu.internal"
+RECIPIENT = "network.admin@d522.wgu.internal"
 
 
 def load_devices(path=CSV_FILE):
@@ -27,3 +42,45 @@ def ssh_run(ip, username, password, command):
     finally:
         client.close()
 
+
+def ping(ip):
+    """Ping an IP twice. Return True if it replies."""
+    result = subprocess.run(
+        ["ping", "-c", "2", "-W", "2", ip],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    return result.returncode == 0
+
+
+def get_dhcp_leases():
+    """Ask the router for its DHCP leases. Return {DEVICE NAME: IP}."""
+    output = ssh_run(ROUTER_IP, ROUTER_USER, ROUTER_PASS,
+                     "/opt/vyatta/bin/vyatta-op-cmd-wrapper show dhcp server leases")
+    leases = {}
+    for line in output.splitlines():
+        parts = line.split()
+        # lease rows start with an IP address, e.g. 192.168.10.102
+        if parts and parts[0][0].isdigit() and parts[0].count(".") == 3:
+            hostname = parts[-2].upper()    # hostname is the second-to-last column
+            leases[hostname] = parts[0]
+    return leases
+
+
+def get_device_ip(device, leases):
+    """Return the device's IP. DHCP devices are looked up in the router leases."""
+    ip = device["Device Address"]
+    if ip == "DHCP":
+        return leases.get(device["Device Name"])    # None if no lease found
+    return ip
+
+
+def send_email(subject, body):
+    """Send an email through the lab SMTP server."""
+    msg = EmailMessage(policy=policy.default.clone(max_line_length=998))
+    msg["Subject"] = subject
+    msg["From"] = SENDER
+    msg["To"] = RECIPIENT
+    msg.set_content(body)
+    with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as server:
+        server.send_message(msg)
