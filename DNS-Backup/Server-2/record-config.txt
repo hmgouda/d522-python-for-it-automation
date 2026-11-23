@@ -1,0 +1,25 @@
+DNS Record Configuration Backup: DNS2 (10.10.10.20)
+Backup taken: 2026-11-23 02:36:56
+
+=== /etc/bind/named.conf.local ===
+zone "d522.wgu.internal" {
+    type slave;
+    file "/var/cache/bind/db.d522.wgu.internal";
+    masters { 10.10.10.10; };
+};
+
+=== Zone d522.wgu.internal (/var/cache/bind/db.d522.wgu.internal) ===
+d522.wgu.internal.			      86400 IN SOA	ns1.d522.wgu.internal. admin.d522.wgu.internal. 2026040301 3600 900 604800 86400
+d522.wgu.internal.			      86400 IN NS	ns1.d522.wgu.internal.
+d522.wgu.internal.			      86400 IN NS	ns2.d522.wgu.internal.
+api.d522.wgu.internal.			      86400 IN A	10.10.10.200
+db.d522.wgu.internal.			      86400 IN A	10.10.10.210
+helpdesk.d522.wgu.internal.		      86400 IN A	10.10.10.200
+inbox.d522.wgu.internal.		      86400 IN A	10.10.10.100
+mail.d522.wgu.internal.			      86400 IN A	10.10.10.100
+ns1.d522.wgu.internal.			      86400 IN A	10.10.10.10
+ns2.d522.wgu.internal.			      86400 IN A	10.10.10.20
+smtp.d522.wgu.internal.			      86400 IN A	10.10.10.100
+svr1.d522.wgu.internal.			      86400 IN A	192.168.20.210
+svr2.d522.wgu.internal.			      86400 IN A	192.168.30.210
+
