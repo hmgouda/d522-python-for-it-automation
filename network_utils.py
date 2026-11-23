@@ -1,10 +1,12 @@
 import csv
 import smtplib
 import subprocess
+
 from email import policy
 from email.message import EmailMessage
 
 import paramiko
+import requests
 
 CSV_FILE = "network_devices.csv"
 EXCLUDED = {"SMTP", "SW1", "SW2", "SW3", "SW4"}     # lab instructions: do not monitor
@@ -17,6 +19,10 @@ SMTP_HOST = "10.10.10.100"
 SMTP_PORT = 1025
 SENDER = "monitoring@d522.wgu.internal"
 RECIPIENT = "network.admin@d522.wgu.internal"
+
+API_URL = "http://10.10.10.200:5000"
+API_TOKEN = "REDACTED_API_TOKEN"
+HEADERS = {"Authorization": f"Bearer {API_TOKEN}"}
 
 
 def load_devices(path=CSV_FILE):
@@ -84,3 +90,26 @@ def send_email(subject, body):
     msg.set_content(body)
     with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as server:
         server.send_message(msg)
+
+
+def create_ticket(title, description, priority="high"):
+    """Create a helpdesk ticket. return the new ticket as a dictionary."""
+    ticket = {
+        "title": title,
+        "description": description,
+        "priority": priority,
+        "status": "open",
+        "requester_email": SENDER,
+    }
+    response = requests.post(f"{API_URL}/api/tickets", json=ticket,
+                             headers=HEADERS, timeout=5)
+    response.raise_for_status()
+    return response.json()
+
+
+def update_ticket(ticket_id, changes):
+    """Update fields on an existing ticket (used to resolve tickets in C4)."""
+    response = requests.patch(f"{API_URL}/api/tickets/{ticket_id}", json=changes,
+                              headers=HEADERS, timeout=5)
+    response.raise_for_status()
+    return response.json()
