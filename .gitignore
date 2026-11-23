@@ -1,5 +1,5 @@
 .venv/
-__pycache/
+__pycache__/
 start_gns3_network.py
 Test_DNS/
 Test_Ping/
