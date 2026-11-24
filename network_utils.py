@@ -15,6 +15,10 @@ ROUTER_IP = "10.10.10.1"
 ROUTER_USER = "vyos"
 ROUTER_PASS = "REDACTED"
 
+DEVICE_USER = "ubuntu"
+DEVICE_PASS = "REDACTED"
+VALID_DNS = {"10.10.10.10", "10.10.10.20", "127.0.0.1"} # DNS1, DNS2, and local BIND on the DNS servers
+
 SMTP_HOST = "10.10.10.100"
 SMTP_PORT = 1025
 SENDER = "monitoring@d522.wgu.internal"
@@ -113,3 +117,22 @@ def update_ticket(ticket_id, changes):
                               headers=HEADERS, timeout=5)
     response.raise_for_status()
     return response.json()
+
+
+def get_dns_servers(ip, username=DEVICE_USER, password=DEVICE_PASS):
+    """Return the list of DNS server IPs a device is actually using."""
+    servers = []
+    output = ssh_run(ip, username, password, "cat /etc/resolv.conf")
+    for line in output.splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[0] == "nameserver":
+            servers.append(parts[1])
+
+    # 127.0.0.53 is the systemd-resolved stub, so ask resolvectl for the real servers
+    if servers == ["127.0.0.53"]:
+        servers = []
+        output = ssh_run(ip, username, password, "resolvectl dns")
+        for line in output.splitlines():
+            if ":" in line:
+                servers += line.split(":", 1)[1].split()
+    return list(dict.fromkeys(servers)) # remove duplicates, keep order
