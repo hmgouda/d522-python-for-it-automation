@@ -1,7 +1,8 @@
+import time
 from datetime import datetime
 
-from network_utils import (EXCLUDED, get_device_ip, get_dhcp_leases,
-                           load_devices, ping, send_email)
+from network_utils import (CHECK_INTERVAL, EXCLUDED, get_device_ip,
+                           get_dhcp_leases, load_devices, ping, send_email)
 
 
 def find_unavailable_devices():
@@ -43,19 +44,50 @@ def build_unavailable_email(device):
     return subject, body
 
 
-if __name__ == "__main__":
-    print(f"Device Availability Check - {datetime.now():%Y-%m-%d %H:%M:%S}\n")
-    print(f"{'Name':<9}{'IP Address':<17}Status")
-    print("-" * 38)
-    unavailable = find_unavailable_devices()
+def monitor():
+    """Check devices every CHECK_INTERVAL seconds until stopped with Ctrl+C.
 
-    print()
-    if not unavailable:
-        print("All monitored devices are available. No notification sent.")
-    for device in unavailable:
-        subject, body = build_unavailable_email(device)
-        try:
-            send_email(subject, body)
-            print(f"Notification sent: {subject}")
-        except Exception as error:
-            print(f"Could not send notification for {device['name']} ({error})")
+    An email is sent when a device becomes unavailable. A device that stays
+    down is not emailed again until it comes back up and goes down again.
+    """
+    alerted = set()     # names of devices already reported as unavailable
+    print(f"Continuous availability monitoring started "
+          f"(every {CHECK_INTERVAL} seconds). Press Ctrl+C to stop.")
+    try:
+        while True:
+            print(f"\nDevice Availability Check - {datetime.now():%Y-%m-%d %H:%M:%S}\n")
+            print(f"{'Name':<9}{'IP Address':<17}Status")
+            print("-" * 38)
+            try:
+                unavailable = find_unavailable_devices()
+            except Exception as error:      # e.g. router unreachable for DHCP leases
+                print(f"Check failed ({error}). Retrying next cycle.")
+                time.sleep(CHECK_INTERVAL)
+                continue
+
+            print()
+            down_now = {device["name"] for device in unavailable}
+            for name in alerted - down_now:
+                print(f"{name} is available again.")
+            alerted &= down_now
+
+            for device in unavailable:
+                if device["name"] in alerted:
+                    continue        # already notified for this outage
+                subject, body = build_unavailable_email(device)
+                try:
+                    send_email(subject, body)
+                    alerted.add(device["name"])
+                    print(f"Notification sent: {subject}")
+                except Exception as error:
+                    print(f"Could not send notification for {device['name']} ({error})")
+
+            if not unavailable:
+                print("All monitored devices are available.")
+            time.sleep(CHECK_INTERVAL)
+    except KeyboardInterrupt:
+        print("\nAvailability monitoring stopped.")
+
+
+if __name__ == "__main__":
+    monitor()
