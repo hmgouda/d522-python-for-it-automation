@@ -24,6 +24,8 @@ SMTP_PORT = 1025
 SENDER = "monitoring@d522.wgu.internal"
 RECIPIENT = "network.admin@d522.wgu.internal"
 
+CHECK_INTERVAL = 30     # seconds between monitoring cycles
+
 API_URL = "http://10.10.10.200:5000"
 API_TOKEN = "REDACTED_API_TOKEN"
 HEADERS = {"Authorization": f"Bearer {API_TOKEN}"}
