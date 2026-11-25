@@ -1,6 +1,7 @@
+import time
 from datetime import datetime
 
-from network_utils import (EXCLUDED, VALID_DNS, DEVICE_USER, DEVICE_PASS,
+from network_utils import (CHECK_INTERVAL, EXCLUDED, VALID_DNS, DEVICE_USER, DEVICE_PASS,
                            load_devices, get_dhcp_leases, get_device_ip,
                            get_dns_servers, ssh_run, send_email,
                            create_ticket, update_ticket)
@@ -19,7 +20,14 @@ def check_dns_settings():
         if name in EXCLUDED or device["OS"] != "Ubuntu":
             continue
         ip = get_device_ip(device, leases)
-        servers = get_dns_servers(ip)
+        if ip is None:      # DHCP device with no lease
+            print(f"Skipping {name}: no DHCP lease found.")
+            continue
+        try:
+            servers = get_dns_servers(ip)
+        except Exception as error:      # device down or SSH refused
+            print(f"Skipping {name} ({ip}): could not read DNS settings ({error}).")
+            continue
         bad = [s for s in servers if s not in VALID_DNS]
         results.append({
             "name": name,
@@ -91,22 +99,43 @@ def remediate(r):
         print(f"  Fix failed, DNS is still: {', '.join(new_servers)}. Ticket left open.")
 
 
-if __name__ == "__main__":
-    print(f"DNS Configuration Check - {datetime.now():%Y-%m-%d %H:%M:%S}\n")
+def run_check():
+    """Run one DNS check and remediate any device whose DNS was altered."""
+    print(f"\nDNS Configuration Check - {datetime.now():%Y-%m-%d %H:%M:%S}\n")
     results = check_dns_settings()
     print_table(results)
 
     altered = [r for r in results if r["bad"]]
     if not altered:
         print("\nAll DNS settings are correct. No action needed.")
-    else:
-        print(f"\n{len(altered)} device(s) with altered DNS. Starting remediation...")
-        for r in altered:
-            print(f"\n{r['name']} ({r['ip']})")
-            try:
-                remediate(r)
-            except Exception as e:
-                print(f"  Error during remediation: {e}")
+        return
 
-        print(f"\nDNS Configuration After Remediation - {datetime.now():%Y-%m-%d %H:%M:%S}\n")
-        print_table(check_dns_settings())
+    print(f"\n{len(altered)} device(s) with altered DNS. Starting remediation...")
+    for r in altered:
+        print(f"\n{r['name']} ({r['ip']})")
+        try:
+            remediate(r)
+        except Exception as e:
+            print(f"  Error during remediation: {e}")
+
+    print(f"\nDNS Configuration After Remediation - {datetime.now():%Y-%m-%d %H:%M:%S}\n")
+    print_table(check_dns_settings())
+
+
+def monitor():
+    """Check DNS settings every CHECK_INTERVAL seconds until stopped with Ctrl+C."""
+    print(f"Continuous DNS monitoring started "
+          f"(every {CHECK_INTERVAL} seconds). Press Ctrl+C to stop.")
+    try:
+        while True:
+            try:
+                run_check()
+            except Exception as error:      # e.g. router unreachable for DHCP leases
+                print(f"Check failed ({error}). Retrying next cycle.")
+            time.sleep(CHECK_INTERVAL)
+    except KeyboardInterrupt:
+        print("\nDNS monitoring stopped.")
+
+
+if __name__ == "__main__":
+    monitor()
