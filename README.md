@@ -144,66 +144,91 @@ ID    Name     Address         Location  OS           Monitored
 $ python3 monitor_availability.py
 Continuous availability monitoring started (every 30 seconds). Press Ctrl+C to stop.
 
-Device Availability Check - 2026-11-25 18:00:00
+Device Availability Check - 2026-11-26 00:13:31
 
 Name     IP Address       Status
 --------------------------------------
 API      10.10.10.200     UP
 DB       10.10.10.210     UP
 ...
-SVR1     192.168.20.210   UNAVAILABLE
-SVR2     192.168.30.210   UP
-
-Notification sent: Network Device Unavailable: SVR1 (192.168.20.210)
-
-Device Availability Check - 2026-11-25 18:00:45
-
-Name     IP Address       Status
---------------------------------------
-...
-SVR1     192.168.20.210   UNAVAILABLE
-SVR2     192.168.30.210   UP
-
-
-Device Availability Check - 2026-11-25 18:01:30
-
-Name     IP Address       Status
---------------------------------------
-...
 SVR1     192.168.20.210   UP
 SVR2     192.168.30.210   UP
 
+All monitored devices are available.
+
+Device Availability Check - 2026-11-26 00:14:15
+
+Name     IP Address       Status
+--------------------------------------
+...
+PC1      192.168.10.101   UNAVAILABLE
+PC2      192.168.20.100   UP
+PC3      192.168.30.101   UNAVAILABLE
+PC4      192.168.10.102   UP
+ROUTER1  10.10.10.1       UP
+SVR1     192.168.20.210   UNAVAILABLE
+SVR2     192.168.30.210   UP
+
+Notification sent: Network Device Unavailable: PC1 (192.168.10.101)
+Notification sent: Network Device Unavailable: PC3 (192.168.30.101)
+Notification sent: Network Device Unavailable: SVR1 (192.168.20.210)
+
+Device Availability Check - 2026-11-26 00:15:06
+...
+PC1      192.168.10.101   UNAVAILABLE
+PC3      192.168.30.101   UNAVAILABLE
+SVR1     192.168.20.210   UNAVAILABLE
+...
+
+Device Availability Check - 2026-11-26 00:22:54
+...
+PC1      192.168.10.101   UP
+PC3      192.168.30.101   UP
+SVR1     192.168.20.210   UP
+...
+
 SVR1 is available again.
+PC3 is available again.
+PC1 is available again.
 All monitored devices are available.
 ^C
 Availability monitoring stopped.
 ```
 
-In the second cycle SVR1 is still down, but no second email is sent because it was already reported.
+In this run the lab test program stopped PC1, PC3, and SVR1 while the script was running. The next cycle sent one email for each device. In the cycles that followed, the devices were still down, but no second email was sent because they were already reported. When the devices were started again, the script reported them as available again.
 
 ```
 $ python3 create_device_tickets.py
 Continuous ticket monitoring started (every 30 seconds). Press Ctrl+C to stop.
 
-Helpdesk Ticket Check - 2026-11-25 18:05:00
-
+Helpdesk Ticket Check - 2026-11-26 00:13:32
 ...
+All monitored devices are available. No tickets needed.
+
+Helpdesk Ticket Check - 2026-11-26 00:14:17
+...
+PC1      192.168.10.101   UNAVAILABLE
+PC3      192.168.30.101   UNAVAILABLE
 SVR1     192.168.20.210   UNAVAILABLE
-
-Ticket #7 created: Device Unavailable: SVR1 (192.168.20.210) | status: open | priority: high
-
-Helpdesk Ticket Check - 2026-11-25 18:05:45
-
 ...
+
+Ticket #4 created: Device Unavailable: PC1 (192.168.10.101) | status: open | priority: high
+Ticket #5 created: Device Unavailable: PC3 (192.168.30.101) | status: open | priority: high
+Ticket #6 created: Device Unavailable: SVR1 (192.168.20.210) | status: open | priority: high
+
+Helpdesk Ticket Check - 2026-11-26 00:15:07
+...
+PC1      192.168.10.101   UNAVAILABLE
+PC3      192.168.30.101   UNAVAILABLE
 SVR1     192.168.20.210   UNAVAILABLE
-
-
-Helpdesk Ticket Check - 2026-11-25 18:06:30
-
 ...
-SVR1     192.168.20.210   UP
 
-SVR1 is available again (ticket #7).
+Helpdesk Ticket Check - 2026-11-26 00:22:54
+...
+
+PC1 is available again (ticket #4).
+PC3 is available again (ticket #5).
+SVR1 is available again (ticket #6).
 All monitored devices are available. No tickets needed.
 ^C
 Ticket monitoring stopped.
@@ -213,7 +238,7 @@ Ticket monitoring stopped.
 $ python3 dns_remediation.py
 Continuous DNS monitoring started (every 30 seconds). Press Ctrl+C to stop.
 
-DNS Configuration Check - 2026-11-25 18:10:00
+DNS Configuration Check - 2026-11-26 00:39:08
 
 Name     IP Address       DNS Servers                          Status
 ----------------------------------------------------------------------
@@ -224,7 +249,7 @@ SVR2     192.168.30.210   10.10.10.10, 10.10.10.20             OK
 
 All DNS settings are correct. No action needed.
 
-DNS Configuration Check - 2026-11-25 18:10:50
+DNS Configuration Check - 2026-11-26 00:39:57
 
 Name     IP Address       DNS Servers                          Status
 ----------------------------------------------------------------------
@@ -237,38 +262,64 @@ SVR2     192.168.30.210   203.0.113.10                         ALTERED
 
 SVR1 (192.168.20.210)
   Alert email sent: DNS Configuration Alert: SVR1 (192.168.20.210)
-  Ticket #4 created | open
+  Ticket #9 created | open
   DNS corrected to: 10.10.10.10, 10.10.10.20
-  Ticket #4 updated | resolved
-...
+  Ticket #9 updated | resolved
 
-DNS Configuration After Remediation - 2026-11-25 18:11:40
+SVR2 (192.168.30.210)
+  Alert email sent: DNS Configuration Alert: SVR2 (192.168.30.210)
+  Ticket #10 created | open
+  DNS corrected to: 10.10.10.10, 10.10.10.20
+  Ticket #10 updated | resolved
+
+DNS Configuration After Remediation - 2026-11-26 00:40:56
 ...
 SVR1     192.168.20.210   10.10.10.10, 10.10.10.20             OK
 SVR2     192.168.30.210   10.10.10.10, 10.10.10.20             OK
+
+DNS Configuration Check - 2026-11-26 00:41:46
+...
+All DNS settings are correct. No action needed.
 ^C
 DNS monitoring stopped.
 ```
 
-In this example the DNS settings on SVR1 and SVR2 were changed while the script was running. The script found the change on its next cycle and corrected it without being restarted.
+In this run the lab test program changed the DNS settings on SVR1 and SVR2 while the script was running. The script found the change on its next cycle, corrected it, resolved both tickets, and kept monitoring without being restarted.
 
 ```
 $ python3 dns_health_log.py
 Continuous DNS health logging started (every 30 seconds). Press Ctrl+C to stop.
 
-DNS Health Log - 2026-11-25 18:20:00
+DNS Health Log - 2026-11-26 00:48:29
 10 of 10 devices have correct DNS settings.
 Entries appended to dns_health.log
 
-DNS Health Log - 2026-11-25 18:20:55
+DNS Health Log - 2026-11-26 00:49:19
+10 of 10 devices have correct DNS settings.
+Entries appended to dns_health.log
+
+DNS Health Log - 2026-11-26 00:50:03
+8 of 10 devices have correct DNS settings.
+Entries appended to dns_health.log
+
+DNS Health Log - 2026-11-26 00:50:52
+8 of 10 devices have correct DNS settings.
+Entries appended to dns_health.log
+
+DNS Health Log - 2026-11-26 00:51:39
 10 of 10 devices have correct DNS settings.
 Entries appended to dns_health.log
 ^C
 DNS health logging stopped.
 
-$ tail -4 dns_health.log
-2026-11-25 18:20:16 | INFO | SVR1 | 192.168.20.210 | DNS functioning correctly (10.10.10.10, 10.10.10.20)
-2026-11-25 18:20:18 | INFO | SVR2 | 192.168.30.210 | DNS functioning correctly (10.10.10.10, 10.10.10.20)
-2026-11-25 18:21:11 | INFO | SVR1 | 192.168.20.210 | DNS functioning correctly (10.10.10.10, 10.10.10.20)
-2026-11-25 18:21:13 | INFO | SVR2 | 192.168.30.210 | DNS functioning correctly (10.10.10.10, 10.10.10.20)
+$ grep "SVR" dns_health.log
+...
+2026-11-26 00:50:21 | WARNING | SVR1 | 192.168.20.210 | DNS setting altered (203.0.113.10)
+2026-11-26 00:50:22 | WARNING | SVR2 | 192.168.30.210 | DNS setting altered (203.0.113.10)
+2026-11-26 00:51:08 | WARNING | SVR1 | 192.168.20.210 | DNS setting altered (203.0.113.10)
+2026-11-26 00:51:09 | WARNING | SVR2 | 192.168.30.210 | DNS setting altered (203.0.113.10)
+2026-11-26 00:51:58 | INFO | SVR1 | 192.168.20.210 | DNS functioning correctly (10.10.10.10, 10.10.10.20)
+2026-11-26 00:52:00 | INFO | SVR2 | 192.168.30.210 | DNS functioning correctly (10.10.10.10, 10.10.10.20)
 ```
+
+In this run the DNS settings on SVR1 and SVR2 were changed during the third cycle, so the third and fourth cycles logged WARNING entries for them. After the settings were restored, the fifth cycle logged INFO entries for all ten devices again.
